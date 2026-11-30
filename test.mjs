@@ -180,3 +180,36 @@ console.log('wrapped ok');
   assert.equal(findDish('🍕', [{ name: 'Με', price: 100 }]), null);
 }
 console.log('compare ok');
+{
+  const src = readFileSync('./public/compare-ui.js', 'utf8');
+  const start = src.indexOf('function menuInfo(pair, row) {');
+  const end = src.indexOf('\nfunction costs(', start);
+  assert.ok(start >= 0 && end > start);
+  const { matchMenus, priceBasket } = await import('./public/lib/dishmatch.js');
+  const pair = { efood: { id: 'efood:1' }, wolt: { slug: 'test' } };
+  const menuKey = (s) => (s.slug ? `/api/menu/wolt/${s.slug}` : `/api/menu/efood/${s.id.split(':')[1]}`);
+  const getInfo = (ePrice, otherPrice, matcher = () => [{ a: ePrice, b: otherPrice, diff: otherPrice - ePrice }]) => {
+    const cs = { menus: {
+      '/api/menu/efood/1': [{ name: 'Burger', price: ePrice }],
+      '/api/menu/wolt/test': [{ name: 'Burger', price: otherPrice }],
+    } };
+    const menuInfo = new Function('cs', 'menuKey', 'matchMenus', 'priceBasket', `${src.slice(start, end)}; return menuInfo;`)(cs, menuKey, matcher, priceBasket);
+    return menuInfo(pair, { orders: [{ ts: 1, items: [{ name: 'Burger' }] }] });
+  };
+
+  // This 1.5x pair passes matchMenus' size check and reaches the UI calculation.
+  assert.equal(getInfo(1000, 1500, matchMenus).avgPct, 1 / 3);
+
+  // Inject a matched pair to test menuInfo's percentage calculation independently of size filtering.
+  assert.equal(getInfo(1000, 2000).avgPct, 0.5);
+  assert.equal(getInfo(2000, 1000).avgPct, -0.5);
+  assert.equal(getInfo(1000, 1000).avgPct, 0);
+
+  for (const invalid of [undefined, null, 'not-a-price', 0, -1]) {
+    for (const info of [getInfo(invalid, 1000, matchMenus), getInfo(1000, invalid, matchMenus)]) {
+      assert.equal(info.dishes, 0);
+      assert.equal(info.avgPct, 0);
+    }
+  }
+}
+console.log('dish price percentage ok');

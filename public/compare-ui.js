@@ -75,7 +75,7 @@ function menuInfo(pair, row) {
   const pe = last && priceBasket(last.items, e), pw = last && priceBasket(last.items, w);
   return {
     dishes: dishes.length,
-    avgPct: dishes.length ? dishes.reduce((a, d) => a + d.diff / d.a, 0) / dishes.length : 0,
+    avgPct: dishes.length ? dishes.reduce((a, d) => a + d.diff / Math.max(d.a, d.b), 0) / dishes.length : 0,
     baskets: pe && pw ? { efood: pe.total, wolt: pw.total } : null,
   };
 }
