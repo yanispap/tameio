@@ -101,6 +101,35 @@ async function importFile(file) {
   render();
 }
 
+// Fetch the stored records afresh: state.data excludes other currencies and undated orders.
+async function openExport() {
+  const sheet = $('export-dialog'), root = $('export-platforms');
+  if (sheet.open) return;
+  root.textContent = 'Φόρτωση δεδομένων…';
+  sheet.showModal();
+  try {
+    const data = await api('/api/orders');
+    root.innerHTML = KEYS.map((p) => `<div class="source"><div class="source-head">${logo(p, 32)}<div class="meta"><b>${PLATFORMS[p].name}</b><small>${plural(data.orders?.[p]?.length ?? 0, 'παραγγελία', 'παραγγελίες')}</small></div><button class="btn" data-download="${p}" ${data.orders?.[p]?.length ? '' : 'disabled'} aria-label="Λήψη JSON ${PLATFORMS[p].name}">Λήψη JSON</button></div></div>`).join('');
+    root.querySelectorAll('[data-download]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const platform = button.dataset.download;
+        const exportedAt = new Date().toISOString();
+        const payload = { format: 'tameio-orders', version: 1, platform, exportedAt, amountUnit: 'minor', timestampUnit: 'milliseconds', orders: data.orders[platform] };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `tameio-${platform}-${exportedAt.slice(0, 10)}.json`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+    });
+  } catch (e) {
+    root.innerHTML = `<p class="err" role="alert">${esc(e.message)}</p>`;
+  }
+}
+
 // ---------- periods ----------
 const PERIODS = [['1m', 'Μήνας', 1], ['3m', '3 μήνες', 3], ['6m', '6 μήνες', 6], ['12m', '12 μήνες', 12]];
 function periodStart(p) {
@@ -533,6 +562,9 @@ document.addEventListener('pointerout', (e) => {
 const dialog = $('sources-dialog');
 const openSources = () => { renderSources(); dialog.showModal(); };
 $('open-sources').addEventListener('click', openSources);
+$('open-export').addEventListener('click', openExport);
+$('close-export').addEventListener('click', () => $('export-dialog').close());
+$('export-dialog').addEventListener('click', (e) => { if (e.target === $('export-dialog')) $('export-dialog').close(); });
 // Images from the platforms that fail to load just go (no inline onerror, which the page's CSP forbids).
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-drop')) e.target.remove(); }, true);
 // The Tameio sync button is for dragging to the bookmarks bar, not for clicking here.

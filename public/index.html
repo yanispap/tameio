@@ -15,6 +15,7 @@
       <nav class="controls">
         <div class="seg" role="tablist" aria-label="Πλατφόρμα" id="platforms"></div>
         <select id="year" aria-label="Χρονιά"></select>
+        <button class="pill icon" id="open-export" aria-haspopup="dialog" aria-label="Εξαγωγή δεδομένων JSON" title="Εξαγωγή δεδομένων JSON"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></svg></button>
         <button class="pill" id="open-sources" aria-haspopup="dialog">Συνδέσεις</button>
         <button class="pill icon" id="theme" aria-label="Αλλαγή θέματος"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="currentColor"/></svg></button>
       </nav>
@@ -60,6 +61,15 @@
       <div class="sheet-head"><h2 id="sources-title">Συνδέσεις</h2><button class="pill icon" id="close-sources" aria-label="Κλείσιμο"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <p class="sheet-sub">Συνέδεσε τους λογαριασμούς σου για να έρθουν οι παραγγελίες σου εδώ. Μένουν στον υπολογιστή σου. Κωδικούς δεν κρατάμε ποτέ. Κρατάμε μόνο τις συνδέσεις (sessions) στον φάκελο <code>data/</code>, και τις σβήνεις όποτε θες.</p>
       <div id="sources"></div>
+    </div>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="sheet">
+      <div class="sheet-head"><h2 id="export-title">Εξαγωγή JSON</h2><button class="pill icon" id="close-export" aria-label="Κλείσιμο"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="sheet-sub">Ένα αρχείο ανά πλατφόρμα, με όλες τις αποθηκευμένες παραγγελίες. Περιλαμβάνει όλες τις περιόδους και όλα τα νομίσματα, ανεξάρτητα από τα φίλτρα της σελίδας.</p>
+      <p class="sheet-sub">Τα δεδομένα είναι στη μορφή του Tameio. Οι αρχικές απαντήσεις των πλατφορμών δεν έχουν διατηρηθεί. Τα ποσά είναι στις μικρότερες μονάδες του νομίσματος, π.χ. 1250 = 12,50 €.</p>
+      <div id="export-platforms" aria-live="polite"></div>
     </div>
   </dialog>
 
