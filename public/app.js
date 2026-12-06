@@ -158,6 +158,11 @@ function renderControls() {
 }
 
 function renderSources() {
+  const steps = (site) => `<ol class="steps">
+    <li>Σύρε αυτό το κουμπί στη μπάρα με τους σελιδοδείκτες: <a class="bm" href="${bookmarkletHref(location.origin)}" draggable="true">Tameio sync</a></li>
+    <li>Άνοιξε το <b>${site}</b> και συνδέσου, αν δεν είσαι ήδη.</li>
+    <li>Πάτα <b>Tameio sync</b> στους σελιδοδείκτες. Οι παραγγελίες έρχονται εδώ μόνες τους.</li>
+  </ol>`;
   $('sources').innerHTML = KEYS.map((k) => {
     const m = state.meta[k];
     const c = CONNECT[k];
@@ -165,11 +170,7 @@ function renderSources() {
       : m ? `${plural(m.count, 'παραγγελία', 'παραγγελίες')} · ${dateFmt.format(m.at)}${m.source === 'file' ? ' · από αρχείο' : m.source === 'auto' ? ' · αυτόματα' : ''}${m.error ? ` · ${esc(m.error)}` : ''}${k === 'box' && m.count === 100 ? ' · ίσως λείπουν παλιότερες' : ''}`
       : 'Δεν έχει συνδεθεί ακόμα';
     const form = state.open === k && c.bookmarklet ? `<div class="connect">
-        <ol class="steps">
-          <li>Σύρε αυτό το κουμπί στη μπάρα με τους σελιδοδείκτες: <a class="bm" href="${bookmarkletHref(location.origin)}" draggable="true">Tameio sync</a></li>
-          <li>Άνοιξε το <b>${c.bookmarklet}</b> και συνδέσου, αν δεν είσαι ήδη.</li>
-          <li>Πάτα <b>Tameio sync</b> στους σελιδοδείκτες. Οι παραγγελίες έρχονται εδώ μόνες τους.</li>
-        </ol>
+        ${steps(c.bookmarklet)}
         <p class="help">Τρέχει μέσα στο ${c.bookmarklet}, με τη σύνδεση που ήδη έχεις. Δεν χρειάζεται να αντιγράψεις τίποτα και δεν κρατάμε κανένα token.${c.note}</p>
         ${c.auto ? (state.woltAuto ? `<div class="auto on"><b>Αυτόματος συγχρονισμός: ενεργός</b><small>Το Tameio ανανεώνει μόνο του τη σύνδεση και φέρνει νέες παραγγελίες κάθε φορά που το ανοίγεις.</small><button type="button" class="link" data-wolt-off>Απενεργοποίηση</button></div>`
           : `<details class="auto"><summary>Ή αυτόματος συγχρονισμός (μία φορά)</summary>
@@ -181,11 +182,18 @@ function renderSources() {
             </form></details>`) : ''}
         <div class="row"><button type="button" class="link" data-close>Κλείσιμο</button></div>
       </div>`
-      : state.open === k ? `<form class="connect" data-form="${k}">
+      : state.open === k ? `<div class="connect">
+        <b>Με τη σύνδεσή σου στο e-food, ακόμα και μέσω Google</b>
+        ${steps('www.e-food.gr')}
+        <p class="help">Φέρνει όλο το ιστορικό σου, χωρίς κωδικό e-food. Για μεγάλο ιστορικό μπορεί να χρειαστούν λίγα λεπτά. Κράτα ανοιχτές τις δύο καρτέλες. Για νέες παραγγελίες, πάτα ξανά τον σελιδοδείκτη. Δεν αποθηκεύει σύνδεση για τα μενού.</p>
+        <details><summary>Ή με email και κωδικό e-food</summary>
+        <form class="connect" data-form="${k}">
         ${c.fields.map(([name, label, type, ac]) => `<label>${label}<input name="${name}" type="${type}" autocomplete="${ac}" required></label>`).join('')}
         <p class="help">${c.help}</p>
-        <div class="row"><button class="btn primary" ${state.busy[k] ? 'disabled' : ''}>${state.busy[k] ? 'Συγχρονισμός…' : 'Συγχρονισμός'}</button><button type="button" class="link" data-close>Άκυρο</button>${k === 'efood' && state.efoodSession ? '<button type="button" class="link" data-efood-off>Αποσύνδεση</button>' : ''}</div>
-      </form>` : '';
+        <div class="row"><button class="btn primary" ${state.busy[k] ? 'disabled' : ''}>${state.busy[k] ? 'Συγχρονισμός…' : 'Συγχρονισμός'}</button>${k === 'efood' && state.efoodSession ? '<button type="button" class="link" data-efood-off>Αποσύνδεση</button>' : ''}</div>
+        </form></details>
+        <div class="row"><button type="button" class="link" data-close>Κλείσιμο</button></div>
+      </div>` : '';
     return `<div class="source"><div class="source-head">${logo(k, 40)}<div class="meta"><b>${PLATFORMS[k].name}</b><small>${status}</small></div>
       ${state.open === k ? '' : `<button class="btn" data-open="${k}">${m ? 'Ανανέωση' : 'Σύνδεση'}</button>`}</div>
       ${state.errors[k] ? `<span class="err" role="alert">${esc(state.errors[k])}</span>` : ''}${form}</div>`;
@@ -233,7 +241,7 @@ function renderHero(s) {
 }
 
 function renderWelcome() {
-  const blurbs = { efood: 'Με email και κωδικό', wolt: 'Με ένα κλικ στο wolt.com', box: 'Με ένα κλικ στο box.gr' };
+  const blurbs = { efood: 'Με ένα κλικ στο e-food.gr', wolt: 'Με ένα κλικ στο wolt.com', box: 'Με ένα κλικ στο box.gr' };
   $('hero').innerHTML = `<div class="welcome">
     <h1 class="amount headline">Πόσα πάνε<br>στο delivery;</h1>
     <p class="lede">Διάλεξε από πού παραγγέλνεις. Τίποτα δεν φεύγει από τον υπολογιστή σου.</p>
@@ -614,9 +622,29 @@ function startReceive() {
   if (receiving) return;
   receiving = true;
   let done = false;
+  let timeout;
+  let progress;
+  const keepWaiting = () => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => { clearInterval(ping); progress?.remove(); if (!done) { removeEventListener('message', onMsg); receiving = false; } }, 120000);
+  };
   const onMsg = async (e) => {
-    if (done || !SENDERS.includes(e.origin) || !e.data?.tameio) return;
+    if (done || !SENDERS.includes(e.origin)) return;
+    if (e.origin === 'https://www.e-food.gr' && e.source === window.opener && Number.isSafeInteger(e.data?.tameioProgress) && e.data.tameioProgress >= 0) {
+      keepWaiting();
+      if (!progress) {
+        progress = document.createElement('div');
+        progress.className = 'toast'; progress.role = 'status';
+        document.body.append(progress);
+      }
+      progress.textContent = `e-food: ${e.data.tameioProgress} παραγγελίες. Ο συγχρονισμός συνεχίζεται…`;
+      return;
+    }
+    if (!e.data?.tameio) return;
     done = true;
+    clearTimeout(timeout);
+    clearInterval(ping);
+    progress?.remove();
     removeEventListener('message', onMsg);
     try {
       apply(await api('/api/import?source=bookmarklet', { method: 'POST', body: JSON.stringify(e.data.tameio) }));
@@ -635,7 +663,7 @@ function startReceive() {
   };
   addEventListener('message', onMsg);
   const ping = setInterval(() => { if (done || !window.opener) return clearInterval(ping); for (const o of SENDERS) window.opener.postMessage('tameio-ready', o); }, 400);
-  setTimeout(() => { clearInterval(ping); if (!done) { removeEventListener('message', onMsg); receiving = false; } }, 120000);
+  keepWaiting();
 }
 if (location.hash === '#receive') startReceive();
 addEventListener('hashchange', () => { if (location.hash === '#receive') startReceive(); });
