@@ -117,11 +117,36 @@ export function normalizeWolt(orders) {
     .filter(valid);
 }
 
-/** Recognises an exported JSON file from any of the three platforms. */
+// Tameio's own "Λήψη JSON" file is already in this shape, but a file is untrusted, so every field is checked again.
+const minor = (v) => (num(v) == null ? null : Math.round(v));
+export function normalizeTameio(platform, orders) {
+  return list(orders)
+    .filter((o) => typeof o.id === 'string' && o.id.startsWith(`${platform}:`))
+    .map((o) => ({
+      platform,
+      id: o.id,
+      ts: num(o.ts),
+      currency: currencyCode(o.currency) ?? 'EUR',
+      shop: text(o.shop),
+      shopId: typeof o.shopId === 'string' ? o.shopId : `${platform}:${text(o.shop)}`,
+      total: minor(o.total) ?? 0,
+      delivery: minor(o.delivery), service: minor(o.service), tip: minor(o.tip), discount: minor(o.discount),
+      items: list(o.items).map((i) => ({ name: text(i.name), qty: qty(i.qty), price: minor(i.price) })),
+      lat: coord(o.lat, 90),
+      lng: coord(o.lng, 180),
+      cuisine: o.cuisine == null ? null : String(o.cuisine),
+      to: coord(o.to?.lat, 90) != null && coord(o.to?.lng, 180) != null
+        ? { lat: coord(o.to.lat, 90), lng: coord(o.to.lng, 180), zip: o.to.zip == null ? null : String(o.to.zip) } : null,
+    }))
+    .filter(valid);
+}
+
+/** Recognises an exported JSON file from any of the three platforms, or from Tameio itself. */
 export function detectAndNormalize(json) {
+  if (json?.format === 'tameio-orders' && Object.hasOwn(PLATFORMS, json.platform)) return { platform: json.platform, orders: normalizeTameio(json.platform, json.orders) };
   if (Array.isArray(json?.payload?.orders)) return { platform: 'box', orders: normalizeBox(json.payload.orders) };
   if (Array.isArray(json?.data?.orders)) return { platform: 'efood', orders: normalizeEfood(json.data.orders) };
   if (Array.isArray(json?.orders) && json.orders[0]?.purchase_id) return { platform: 'wolt', orders: normalizeWolt(json.orders) };
   if (Array.isArray(json) && json[0]?.submission_date) return { platform: 'efood', orders: normalizeEfood(json) };
-  throw new Error('Δεν αναγνωρίζω αυτό το αρχείο. Χρειάζεται την απάντηση JSON του e-food, του Wolt ή του Box.');
+  throw new Error('Δεν αναγνωρίζω αυτό το αρχείο. Χρειάζεται την απάντηση JSON του e-food, του Wolt ή του Box, ή ένα αρχείο από τη Λήψη JSON του Tameio.');
 }

@@ -101,33 +101,17 @@ async function importFile(file) {
   render();
 }
 
-// Fetch the stored records afresh: state.data excludes other currencies and undated orders.
-async function openExport() {
-  const sheet = $('export-dialog'), root = $('export-platforms');
-  if (sheet.open) return;
-  root.textContent = 'Φόρτωση δεδομένων…';
-  sheet.showModal();
+// One file per platform, which "Ή ανέβασε αρχείο JSON" takes back. Fetched afresh: state.data leaves out other currencies.
+async function download(p) {
   try {
-    const data = await api('/api/orders');
-    root.innerHTML = KEYS.map((p) => `<div class="source"><div class="source-head">${logo(p, 32)}<div class="meta"><b>${PLATFORMS[p].name}</b><small>${plural(data.orders?.[p]?.length ?? 0, 'παραγγελία', 'παραγγελίες')}</small></div><button class="btn" data-download="${p}" ${data.orders?.[p]?.length ? '' : 'disabled'} aria-label="Λήψη JSON ${PLATFORMS[p].name}">Λήψη JSON</button></div></div>`).join('');
-    root.querySelectorAll('[data-download]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const platform = button.dataset.download;
-        const exportedAt = new Date().toISOString();
-        const payload = { format: 'tameio-orders', version: 1, platform, exportedAt, amountUnit: 'minor', timestampUnit: 'milliseconds', orders: data.orders[platform] };
-        const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' }));
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `tameio-${platform}-${exportedAt.slice(0, 10)}.json`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-      });
-    });
-  } catch (e) {
-    root.innerHTML = `<p class="err" role="alert">${esc(e.message)}</p>`;
-  }
+    const { orders } = await api('/api/orders');
+    const exportedAt = new Date().toISOString();
+    const file = { format: 'tameio-orders', version: 1, platform: p, exportedAt, orders: orders[p] ?? [] };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `tameio-${p}-${new Date().toLocaleDateString('sv')}.json` }); // sv = YYYY-MM-DD, local day
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { state.errors[p] = e.message; renderSources(); }
 }
 
 // ---------- periods ----------
@@ -191,7 +175,7 @@ function renderSources() {
     const m = state.meta[k];
     const c = CONNECT[k];
     const status = state.busy[k] ? 'Συγχρονισμός…'
-      : m ? `${plural(m.count, 'παραγγελία', 'παραγγελίες')} · ${dateFmt.format(m.at)}${m.source === 'file' ? ' · από αρχείο' : m.source === 'auto' ? ' · αυτόματα' : ''}${m.error ? ` · ${esc(m.error)}` : ''}${k === 'box' && m.count === 100 ? ' · ίσως λείπουν παλιότερες' : ''}`
+      : m ? `${plural(m.count, 'παραγγελία', 'παραγγελίες')} · ${dateFmt.format(m.at)}${m.source === 'file' ? ' · από αρχείο' : m.source === 'auto' ? ' · αυτόματα' : ''}${m.error ? ` · ${esc(m.error)}` : ''}${k === 'box' && m.count === 100 ? ' · ίσως λείπουν παλιότερες' : ''}${m.count ? ` · <button type="button" class="link inline" data-download="${k}" aria-label="Λήψη JSON ${PLATFORMS[k].name}">Λήψη JSON</button>` : ''}`
       : 'Δεν έχει συνδεθεί ακόμα';
     const form = state.open === k && c.bookmarklet ? `<div class="connect">
         <ol class="steps">
@@ -219,7 +203,7 @@ function renderSources() {
       ${state.open === k ? '' : `<button class="btn" data-open="${k}">${m ? 'Ανανέωση' : 'Σύνδεση'}</button>`}</div>
       ${state.errors[k] ? `<span class="err" role="alert">${esc(state.errors[k])}</span>` : ''}${form}</div>`;
   }).join('') + `<label class="drop" id="drop"><input type="file" accept=".json,.txt,application/json" id="file" hidden>
-    <b>Ή ανέβασε αρχείο JSON</b><small>Το αρχείο με τις παραγγελίες σου από e-food, Wolt ή Box (π.χ. από το Proxyman). Το Tameio καταλαβαίνει μόνο του από πού είναι.</small>
+    <b>Ή ανέβασε αρχείο JSON</b><small>Το αρχείο με τις παραγγελίες σου από e-food, Wolt ή Box (π.χ. από το Proxyman), ή ένα αρχείο από τη Λήψη JSON. Το Tameio καταλαβαίνει μόνο του από πού είναι.</small>
     ${state.errors.import ? `<span class="err" role="alert">${esc(state.errors.import)}</span>` : ''}</label>`;
 }
 
@@ -562,9 +546,6 @@ document.addEventListener('pointerout', (e) => {
 const dialog = $('sources-dialog');
 const openSources = () => { renderSources(); dialog.showModal(); };
 $('open-sources').addEventListener('click', openSources);
-$('open-export').addEventListener('click', openExport);
-$('close-export').addEventListener('click', () => $('export-dialog').close());
-$('export-dialog').addEventListener('click', (e) => { if (e.target === $('export-dialog')) $('export-dialog').close(); });
 // Images from the platforms that fail to load just go (no inline onerror, which the page's CSP forbids).
 document.addEventListener('error', (e) => { if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-drop')) e.target.remove(); }, true);
 // The Tameio sync button is for dragging to the bookmarks bar, not for clicking here.
@@ -601,6 +582,8 @@ document.addEventListener('click', (e) => {
   if (open && open.dataset.open === 'efood' && state.efoodSession) sync('efood');
   else if (open) { state.open = open.dataset.open; renderSources(); dialog.querySelector('[data-form] input')?.focus(); }
   if (e.target.closest('[data-close]')) { state.open = null; renderSources(); }
+  const dl = e.target.closest('[data-download]');
+  if (dl) download(dl.dataset.download);
   if (e.target.closest('[data-efood-off]')) { api('/api/efood/session', { method: 'DELETE' }).then(() => { state.efoodSession = false; renderSources(); }); }
   if (e.target.closest('[data-wolt-off]')) { api('/api/wolt/session', { method: 'DELETE' }).then(() => { state.woltAuto = false; renderSources(); }); }
 });
