@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { normalizeBox, normalizeEfood, normalizeWolt, woltTime } from './public/lib/normalize.js';
 import { buildStats } from './public/lib/stats.js';
 
+await import('./test-bookmarklet.mjs');
+
 assert.equal(new Date(woltTime('07/08/2025, 13:05')).getMonth(), 7); // 7 Aug, not 8 Jul
 const e = normalizeEfood([{ id: 1, submission_date: '2025-01-02T10:00:00Z', price: 8.25, status: 'completed', delivery_cost: 0.5, tip: 1, restaurant: { id: 9, name: 'A' }, products: [{ name: 'Pita', quantity: 2, unit_price: 3 }, { name: 'Coupon', is_coupon: true, quantity: 1, unit_price: -2 }] }, { price: 5, status: 'cancelled', restaurant: {} }]);
 assert.equal(e.length, 1); assert.equal(e[0].total, 825); assert.equal(e[0].items.length, 1); assert.equal(e[0].items[0].price, 600);
