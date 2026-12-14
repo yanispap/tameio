@@ -36,7 +36,7 @@ import assert from 'node:assert/strict';
   assert.deepEqual(result.calls.map((c) => c.url.pathname), ['/api/user/orders/history', '/api/user/orders/history']);
   assert.deepEqual(result.calls.map((c) => c.url.searchParams.get('offset')), ['0', '2']);
   assert.ok(result.calls.every((c) => c.url.searchParams.get('limit') === '5' && c.url.searchParams.get('mode') === 'extended' && c.opts.credentials === 'same-origin'));
-  assert.deepEqual(result.delays, [400]);
+  assert.deepEqual(result.delays, [500]);
   const payloads = result.messages.filter((m) => m.data.tameio);
   assert.equal(payloads.length, 1);
   assert.equal(payloads[0].target, origin);
@@ -45,11 +45,11 @@ import assert from 'node:assert/strict';
   assert.ok(!SENDERS.includes('https://untrusted.e-food.gr'));
 
   for (const pages of [
-    [{ ok: false, status: 401 }],
-    [{ ok: false, status: 429 }],
+    [{ ok: false, status: 401, json: async () => ({}) }],
+    [{ ok: false, status: 429, json: async () => ({}) }],
     [{ ok: true, json: async () => { throw new Error('Not JSON'); } }],
     [{ ok: true, json: async () => ({ status: 'success', data: {} }) }],
-    [page([order(1)], true), { ok: false, status: 500 }],
+    [page([order(1)], true), { ok: false, status: 500, json: async () => { throw new Error('Not JSON'); } }],
     [page([order(1)], true)], // A server ignoring offset must not loop forever.
     [page([], true)],
   ]) {
@@ -58,6 +58,9 @@ import assert from 'node:assert/strict';
     assert.equal(failed.popup.closed, true);
     assert.equal(failed.messages.filter((m) => m.data.tameio).length, 0, 'Failed imports must not send partial history');
   }
+  // What e-food really sends when you are signed out (checked against www.e-food.gr).
+  const signedOut = await run([{ ok: false, status: 500, json: async () => ({ status: 'error', error_code: 'authentication_error' }) }]);
+  assert.match(signedOut.errors[0], /Συνδέσου πρώτα/);
   const empty = await run([page([], false)]);
   assert.equal(empty.errors.length, 0);
   assert.equal(empty.messages.find((m) => m.data.tameio).data.tameio.data.orders.length, 0);

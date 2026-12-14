@@ -186,7 +186,7 @@ function renderSources() {
         <b>Με τη σύνδεσή σου στο e-food, ακόμα και μέσω Google</b>
         ${steps('www.e-food.gr')}
         <p class="help">Φέρνει όλο το ιστορικό σου, χωρίς κωδικό e-food. Για μεγάλο ιστορικό μπορεί να χρειαστούν λίγα λεπτά. Κράτα ανοιχτές τις δύο καρτέλες. Για νέες παραγγελίες, πάτα ξανά τον σελιδοδείκτη. Δεν αποθηκεύει σύνδεση για τα μενού.</p>
-        <details><summary>Ή με email και κωδικό e-food</summary>
+        <details ${m?.source === 'sync' ? 'open' : ''}><summary>Ή με email και κωδικό e-food</summary>
         <form class="connect" data-form="${k}">
         ${c.fields.map(([name, label, type, ac]) => `<label>${label}<input name="${name}" type="${type}" autocomplete="${ac}" required></label>`).join('')}
         <p class="help">${c.help}</p>

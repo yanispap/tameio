@@ -25,10 +25,11 @@ function tameioSync(P) {
         const u = new URL('/api/user/orders/history', location.origin);
         u.search = new URLSearchParams({ limit: '5', offset: String(offset), mode: 'extended' });
         const r = await fetch(u, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-        if (r.status === 401 || r.status === 403) throw 'Συνδέσου πρώτα στο e-food και πάτα ξανά Tameio sync.';
+        const b = await r.json().catch(() => null);
+        // Signed out, e-food answers 500 with this error code, not 401.
+        if (r.status === 401 || r.status === 403 || b?.error_code === 'authentication_error') throw 'Συνδέσου πρώτα στο e-food και πάτα ξανά Tameio sync.';
         if (r.status === 429) throw 'Το e-food ζήτησε παύση. Δοκίμασε ξανά αργότερα.';
         if (!r.ok) throw 'Το e-food απάντησε ' + r.status + '.';
-        const b = await r.json().catch(() => null);
         const data = b?.data;
         if (b?.status !== 'success' || !Array.isArray(data?.orders) || typeof data.hasNext !== 'boolean') throw 'Το e-food έστειλε απάντηση που δεν αναγνωρίζω.';
         const fresh = data.orders.filter((o) => !seen.has(o.id));
@@ -38,7 +39,7 @@ function tameioSync(P) {
         w.postMessage({ tameioProgress: orders.length }, P);
         if (!data.hasNext) break;
         offset += data.orders.length;
-        await new Promise((s) => setTimeout(s, 400));
+        await new Promise((s) => setTimeout(s, 500));
       }
       raw = { data: { orders } };
     } else if (/(^|\.)box\.gr$/.test(h)) {
