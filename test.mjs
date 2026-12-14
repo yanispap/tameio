@@ -162,6 +162,26 @@ console.log('shop merge ok');
   assert.equal(box[0].lat, 37.9); assert.equal(box[0].lng, null); assert.equal(box[0].to, null);
 }
 console.log('untrusted import ok');
+// "Λήψη JSON" files come back in through "ανέβασε αρχείο", unchanged, and are checked like any other file.
+{
+  const { detectAndNormalize } = await import('./public/lib/normalize.js');
+  const file = (platform, orders) => JSON.parse(JSON.stringify({ format: 'tameio-orders', version: 1, platform, exportedAt: '2025-03-02T00:00:00Z', orders }));
+  const back = detectAndNormalize(file('efood', e));
+  assert.equal(back.platform, 'efood'); assert.deepEqual(back.orders, e.map((o) => ({ ...o, to: null })));
+  const box = normalizeBox([{ _id: 'b1', createdAt: '2025-03-01T10:00:00Z', totalPrice: 990, shop: { name: 'S' }, address: { latitude: 37.9, longitude: 23.7, postalCode: 11111 } }]);
+  assert.deepEqual(detectAndNormalize(file('box', box)).orders, box);
+  const bad = detectAndNormalize(file('wolt', [
+    { id: 'efood:1', ts: Date.parse('2025-03-01'), total: 100 },                        // another platform's id
+    { id: 'wolt:2', ts: 1e300, total: 100 },                                            // impossible date
+    { id: 'wolt:3', ts: Date.parse('2025-03-01'), total: '<b>', currency: 'xx', shop: 7, items: [{ name: 'X', qty: '9', price: 2.4 }, null], lat: 'abc' },
+  ])).orders;
+  assert.equal(bad.length, 1); assert.equal(bad[0].total, 0); assert.equal(bad[0].currency, 'EUR'); assert.equal(bad[0].shop, '7');
+  assert.deepEqual(bad[0].items, [{ name: 'X', qty: 1, price: 2 }]); assert.equal(bad[0].lat, null);
+  const text = detectAndNormalize(file('box', [{ ...box[0], to: { lat: '37.9', lng: '23.7', zip: 1 } }])).orders[0].to;
+  assert.deepEqual(text, { lat: 37.9, lng: 23.7, zip: '1' }); // coordinates come back as numbers
+  assert.throws(() => detectAndNormalize({ format: 'tameio-orders', platform: '__proto__', orders: [] }));
+}
+console.log('tameio file ok');
 
 // Wrapped: unpriced (Wolt) freddos don't drag the average to zero, and a shop on two platforms is one shop.
 {

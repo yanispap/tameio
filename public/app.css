@@ -255,6 +255,8 @@ dialog[open] .sheet { animation: rise 260ms var(--ease-out); }
 .btn.primary { background: var(--control); color: var(--on-control); }
 .btn[disabled] { opacity: .6; cursor: progress; }
 .link { border: 0; background: none; color: var(--ink-2); cursor: pointer; padding: 8px; }
+/* In a line of text; the padding keeps a usable tap target without moving the line. */
+.link.inline { padding: 6px 0; margin: -6px 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .connect { display: grid; gap: 10px; margin-top: 12px; }
 .connect label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
 .connect input { border: 1px solid var(--rule); background: var(--page); border-radius: 12px; padding: 10px 12px; color: var(--ink); min-height: 44px; }
